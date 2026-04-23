@@ -1,0 +1,25 @@
+{% extends 'furniture/base.html' %}
+
+{% block content %}
+<h1 class="mb-4">Категории мебели</h1>
+<a href="{% url 'furniture:category_create' %}" class="btn btn-primary mb-3">Создать категорию</a>
+<div class="row">
+    {% for cat in categories %}
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">{{ cat.name }}</h5>
+                <p class="card-text">Тип: {{ cat.get_type_display }}</p>
+                <a href="{% url 'furniture:category_update' cat.pk %}" class="btn btn-warning btn-sm">Редактировать</a>
+                <form method="post" action="{% url 'furniture:category_delete' cat.pk %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p>Категорий пока нет.</p>
+    {% endfor %}
+</div>
+{% endblock %}

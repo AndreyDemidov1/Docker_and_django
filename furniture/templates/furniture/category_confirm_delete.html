@@ -1,0 +1,21 @@
+{% extends 'furniture/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h3>Удаление категории</h3>
+            </div>
+            <div class="card-body">
+                <p>Удалить категорию <strong>{{ category.name }}</strong>? Все связанные предметы также будут удалены.</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Да, удалить</button>
+                    <a href="{% url 'furniture:category_list' %}" class="btn btn-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

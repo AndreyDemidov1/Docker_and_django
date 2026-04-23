@@ -1,0 +1,102 @@
+{% extends 'furniture/base.html' %}
+
+{% block content %}
+<h1 class="mb-4">Каталог мебели</h1>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <select id="type-filter" class="form-select">
+            <option value="">Все типы</option>
+            <option value="soft">Мягкая мебель</option>
+            <option value="case">Корпусная мебель</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select id="category-filter" class="form-select">
+            <option value="">Все категории</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}" data-type="{{ cat.type }}">{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <input type="text" id="search-input" class="form-control" placeholder="Поиск по названию...">
+    </div>
+    <div class="col-md-2">
+        <div id="spinner" class="spinner-border text-primary" role="status" style="display:none;"><span class="visually-hidden">Загрузка...</span></div>
+    </div>
+</div>
+
+<div id="items-container" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4 pb-5"></div>
+
+<!-- Модальное окно -->
+<div class="modal fade" id="quickViewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="modal-title"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function fetchItems() {
+        const type = document.getElementById('type-filter').value;
+        const category = document.getElementById('category-filter').value;
+        const search = document.getElementById('search-input').value;
+        const spinner = document.getElementById('spinner');
+        spinner.style.display = 'inline-block';
+        fetch(`/furniture/api/furniture/?type=${type}&category=${category}&search=${search}`)
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('items-container');
+                container.innerHTML = '';
+                data.forEach(item => {
+                    const col = document.createElement('div');
+                    col.className = 'col';
+                    col.innerHTML = `
+                        <div class="card h-100">
+                            ${item.thumbnail ? `<img src="${item.thumbnail}" class="card-img-top">` : '<div class="card-img-top bg-secondary" style="height:200px;"></div>'}
+                            <div class="card-body">
+                                <h5 class="card-title">${item.name}</h5>
+                                <p class="card-text">${item.category_name}<br>${item.price} ₽</p>
+                                <button class="btn btn-info btn-sm quick-view" data-id="${item.id}" data-name="${item.name}" data-desc="${item.description}">Быстрый просмотр</button>
+                                <a href="/furniture/${item.id}/" class="btn btn-primary btn-sm">Подробнее</a>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(col);
+                });
+                spinner.style.display = 'none';
+            });
+    }
+
+    document.getElementById('type-filter').addEventListener('change', function() {
+        const type = this.value;
+        const categorySelect = document.getElementById('category-filter');
+        for(let opt of categorySelect.options) {
+            if(opt.value === '') continue;
+            const optType = opt.getAttribute('data-type');
+            opt.style.display = (type === '' || optType === type) ? '' : 'none';
+        }
+        categorySelect.value = '';
+        fetchItems();
+    });
+    document.getElementById('category-filter').addEventListener('change', fetchItems);
+    document.getElementById('search-input').addEventListener('input', fetchItems);
+
+    // Модальное окно
+    document.addEventListener('click', function(e) {
+        if(e.target.classList.contains('quick-view')) {
+            const name = e.target.getAttribute('data-name');
+            const desc = e.target.getAttribute('data-desc');
+            document.getElementById('modal-title').innerText = name;
+            const descText = desc && desc.trim() !== '' ? desc : '<em>Описание не добавлено</em>';
+            document.getElementById('modal-body').innerHTML = `<p>${descText}</p>`;
+            new bootstrap.Modal(document.getElementById('quickViewModal')).show();
+        }
+    });
+
+    fetchItems();
+</script>
+{% endblock %}

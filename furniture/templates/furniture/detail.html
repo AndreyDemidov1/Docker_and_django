@@ -1,0 +1,90 @@
+{% extends 'furniture/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <h2>{{ item.name }}</h2>
+        <p><strong>Категория:</strong> {{ item.category.name }}</p>
+        <p><strong>Цена:</strong> {{ item.price }} ₽</p>
+        <p>{{ item.description }}</p>
+        <a href="{% url 'furniture:update' item.pk %}" class="btn btn-warning">Редактировать</a>
+        <a href="{% url 'furniture:delete' item.pk %}" class="btn btn-danger">Удалить</a>
+    </div>
+    <div class="col-md-6">
+        <div id="canvas-container" style="height: 400px; background: #111; border-radius: 8px;"></div>
+    </div>
+</div>
+
+{% if item.model_file %}
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+        }
+    }
+</script>
+<script type="module">
+    import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xc8c8c8);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+camera.position.set(2, 1.5, 2);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(document.getElementById('canvas-container').clientWidth, 400);
+document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.5;
+
+// Освещение для светлого фона
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambientLight);
+const mainLight = new THREE.DirectionalLight(0xffffff, 1.2);
+mainLight.position.set(2, 3, 2);
+scene.add(mainLight);
+const fillLight = new THREE.PointLight(0xccaa88, 0.5);
+fillLight.position.set(0, 1, 2);
+scene.add(fillLight);
+const bottomLight = new THREE.PointLight(0x88aaff, 0.3);
+bottomLight.position.set(0, -1, 0);
+scene.add(bottomLight);
+
+// Сетка для пола
+const gridHelper = new THREE.GridHelper(5, 20, 0xcccccc, 0xaaaaaa);
+gridHelper.position.y = -0.5;
+scene.add(gridHelper);
+
+const loader = new GLTFLoader();
+loader.load("{{ item.model_file.url }}", (gltf) => {
+    const model = gltf.scene;
+    model.scale.set(0.5, 0.5, 0.5);
+    scene.add(model);
+}, undefined, (error) => console.error(error));
+
+function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+    const width = document.getElementById('canvas-container').clientWidth;
+    renderer.setSize(width, 400);
+    camera.aspect = width / 400;
+    camera.updateProjectionMatrix();
+});
+</script>
+{% else %}
+    <div class="alert alert-warning">3D модель не загружена</div>
+{% endif %}
+{% endblock %}
